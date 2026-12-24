@@ -1,0 +1,89 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR Menu Builder — Ezsites</title><meta name="description" content="Build a restaurant menu, get a shareable link and QR code for your tables. Free, no signup.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#FFF4E0;color:#241407}
+header{background:#173F2C;color:#FFF4E0;padding:30px 20px}h1{font-family:Fraunces,serif;font-size:clamp(34px,6vw,60px);margin:4px 0}h1 em{color:#FFB020}
+.wrap{max-width:1150px;margin:auto;padding:20px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:20px;padding:20px;box-shadow:0 8px 28px rgba(36,20,7,.10);margin-bottom:18px}
+input{padding:11px;border:2px solid #EAD9BE;border-radius:10px;font:inherit;width:100%}label{font-weight:700;display:block;margin:12px 0 5px}
+button{background:#173F2C;color:#fff;border:0;padding:12px 17px;border-radius:11px;font-weight:800;cursor:pointer;margin:6px 6px 0 0}button.orange{background:#FF7A1A;color:#241407}button.ghost{background:#fff;color:#173F2C;border:2px solid #173F2C}button.mini{padding:6px 10px;font-size:13px}
+.catbox{border:2px solid #EAD9BE;border-radius:14px;padding:14px;margin:12px 0}.row{display:grid;grid-template-columns:1fr 90px 70px auto;gap:8px;margin:8px 0;align-items:center}
+.menu{background:#FFFDF7;border:3px double #173F2C;border-radius:8px;padding:30px 26px;text-align:center}
+.menu h2{font-family:Fraunces,serif;font-size:36px;margin:0;color:#173F2C}.menu .tag{color:#B35C00;font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+.menu h3{font-family:Fraunces,serif;color:#B35C00;border-bottom:2px solid #FFB020;padding-bottom:5px;margin:24px 0 10px;text-transform:uppercase;letter-spacing:.06em}
+.mi{display:flex;align-items:baseline;gap:8px;text-align:left;margin:9px 0}.mi .dots{flex:1;border-bottom:2px dotted #D8C39A}.mi b{color:#173F2C}
+#qr{display:flex;justify-content:center;margin:14px}textarea{width:100%;padding:11px;border:2px solid #EAD9BE;border-radius:10px;font:inherit}
+footer{text-align:center;padding:26px}footer a{color:#173F2C;font-weight:800}
+body.viewonly header,body.viewonly #editor,body.viewonly #shareCard{display:none}
+@media print{header,#editor,#shareCard,footer,button{display:none!important}body{background:#fff}.grid{grid-template-columns:1fr}}
+</style></head><body>
+<header><div class="wrap" style="padding:0"><small style="letter-spacing:.15em;font-weight:800">FREE TOOL · NO SIGNUP · TABLE QR READY</small><h1>QR Menu <em>Builder</em></h1><p>Menu banao, link share karo, table pe QR lagao. Customer scan karke menu dekhega.</p></div></header>
+<main class="wrap"><div class="grid">
+<section id="editor"><div class="card"><h2>✏️ Apna menu banao</h2>
+<label>Restaurant name</label><input id="rname">
+<label>Tagline / area</label><input id="rtag">
+<div id="cats"></div>
+<button id="addCat">➕ Add category</button><button class="ghost" id="sampleBtn">↺ Sample menu wapas lao</button>
+<p><small>Changes auto-save hote hain is browser me. Neeche link + QR auto-update hoga.</small></p></div></section>
+<section><div class="card" style="padding:12px"><div class="menu" id="preview"></div>
+<button class="orange" onclick="window.print()">🖨️ Print menu</button></div>
+<div class="card" id="shareCard"><h2>🔗 Share link + QR</h2><div id="qr"></div>
+<label>Menu link (menu isi link me encoded hai)</label><textarea id="link" rows="3" readonly></textarea>
+<button id="copy">📋 Copy link</button><button class="ghost" id="dlQr">⬇ Download QR PNG</button><p id="msg" role="status"></p>
+<p><small>⚠️ Link lamba hota hai kyunki pura menu usi me hai — QR scan ke liye perfect hai. Menu badlo to naya QR print karna hoga.</small></p></div>
+</section></div>
+<p style="text-align:center" id="cta">Restaurant ke liye proper website + online ordering chahiye? First-client offer <strong>₹4,999</strong> — Ezsites.</p>
+</main><footer>Built by <a href="https://pushkar-portfolio-six.vercel.app">Pushkar Mishra · Ezsites</a> · <a href="#" id="editLink" hidden>Apna menu banao →</a></footer>
+<script>
+const $=id=>document.getElementById(id);
+function sample(){return{name:'Sample: Spice Route Kitchen',tag:'Patna · Pure Veg & Non-Veg',cats:[
+{name:'Starters',items:[['Paneer Tikka',249,'veg'],['Chicken 65',299,'nonveg'],['Hara Bhara Kebab',199,'veg']]},
+{name:'Main Course',items:[['Butter Chicken',349,'nonveg'],['Dal Tadka + Jeera Rice',229,'veg'],['Veg Biryani',199,'veg'],['Chicken Biryani',279,'nonveg']]},
+{name:'Breads & Drinks',items:[['Butter Naan (2 pc)',79,'veg'],['Sweet Lassi',99,'veg'],['Cold Drink 250ml',40,'veg']]}]};}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function encodeMenu(m){return btoa(unescape(encodeURIComponent(JSON.stringify(m)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function decodeMenu(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))));}
+let menu,viewOnly=false;
+if(location.hash.startsWith('#m=')){try{menu=decodeMenu(location.hash.slice(3));viewOnly=true;}catch(e){menu=sample();}}
+else{try{menu=JSON.parse(localStorage.getItem('qr-menu-v1'))||sample();}catch(e){menu=sample();}}
+if(viewOnly){document.body.classList.add('viewonly');$('editLink').hidden=false;$('cta').hidden=true;
+$('editLink').onclick=e=>{e.preventDefault();location.hash='';location.reload();};}
+function renderEditor(){$('rname').value=menu.name;$('rtag').value=menu.tag;
+$('cats').innerHTML=menu.cats.map((c,ci)=>`<div class="catbox"><div class="row" style="grid-template-columns:1fr auto">
+<input data-cat="${ci}" value="${esc(c.name)}" placeholder="Category name"><button class="mini ghost" data-delcat="${ci}">🗑 Category</button></div>
+${c.items.map((it,ii)=>`<div class="row"><input data-item="${ci}:${ii}:0" value="${esc(it[0])}" placeholder="Dish name">
+<input data-item="${ci}:${ii}:1" type="number" min="0" value="${it[1]}" placeholder="₹">
+<select data-item="${ci}:${ii}:2" style="padding:11px;border:2px solid #EAD9BE;border-radius:10px"><option value="veg" ${it[2]==='veg'?'selected':''}>🟢 Veg</option><option value="nonveg" ${it[2]==='nonveg'?'selected':''}>🔴 Non-veg</option></select>
+<button class="mini ghost" data-delitem="${ci}:${ii}">✕</button></div>`).join('')}
+<button class="mini" data-additem="${ci}">➕ Add dish</button></div>`).join('');}
+function renderPreview(){$('preview').innerHTML=`<div class="tag">${esc(menu.tag||'')}</div><h2>${esc(menu.name||'Your Restaurant')}</h2>
+${menu.cats.map(c=>`<h3>${esc(c.name)}</h3>${c.items.filter(i=>i[0].trim()).map(i=>`<div class="mi"><span>${i[2]==='nonveg'?'🔴':'🟢'} ${esc(i[0])}</span><span class="dots"></span><b>₹${(+i[1]||0).toLocaleString('en-IN')}</b></div>`).join('')||'<p><small>Is category me abhi koi dish nahi.</small></p>'}`).join('')}
+<p style="margin-top:24px"><small>GST extra as applicable · Prices sample/editable hain</small></p>`;}
+let qrObj=null;
+function renderShare(){const url=location.origin+location.pathname+'#m='+encodeMenu(menu);$('link').value=url;
+$('qr').innerHTML='';if(window.QRCode){qrObj=new QRCode($('qr'),{text:url,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});}
+else{$('qr').innerHTML='<p>QR library load nahi hui — internet check karke refresh karo. Link phir bhi kaam karega.</p>';}}
+function update(save=true){renderPreview();if(!viewOnly){renderShare();if(save)localStorage.setItem('qr-menu-v1',JSON.stringify(menu));}}
+$('rname').addEventListener('input',e=>{menu.name=e.target.value;update();});
+$('rtag').addEventListener('input',e=>{menu.tag=e.target.value;update();});
+$('cats').addEventListener('input',e=>{const t=e.target;
+if(t.dataset.cat!==undefined)menu.cats[+t.dataset.cat].name=t.value;
+if(t.dataset.item){const[ci,ii,fi]=t.dataset.item.split(':').map(Number);menu.cats[ci].items[ii][fi]=fi===1?+t.value:t.value;}
+update();});
+$('cats').addEventListener('change',e=>{const t=e.target;if(t.dataset.item){const[ci,ii,fi]=t.dataset.item.split(':').map(Number);menu.cats[ci].items[ii][fi]=t.value;update();}});
+$('cats').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+if(t.dataset.additem!==undefined)menu.cats[+t.dataset.additem].items.push(['New Dish',149,'veg']);
+else if(t.dataset.delcat!==undefined){if(menu.cats.length<=1)return alert('Kam se kam ek category rakho.');menu.cats.splice(+t.dataset.delcat,1);}
+else if(t.dataset.delitem){const[ci,ii]=t.dataset.delitem.split(':').map(Number);menu.cats[ci].items.splice(ii,1);}
+else return;renderEditor();update();});
+$('addCat').onclick=()=>{menu.cats.push({name:'New Category',items:[['New Dish',149,'veg']]});renderEditor();update();};
+$('sampleBtn').onclick=()=>{if(confirm('Sample menu wapas layein? Current menu replace ho jayega.')){menu=sample();renderEditor();update();}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('link').value);$('msg').textContent='✅ Link copied — WhatsApp pe bhej do!';}catch(e){$('link').select();$('msg').textContent='Link select kar diya hai — Ctrl+C dabao.';}};
+$('dlQr').onclick=()=>{const img=$('qr').querySelector('img'),cv=$('qr').querySelector('canvas');
+const a=document.createElement('a');a.download='menu-qr.png';
+if(cv&&cv.toDataURL().length>100)a.href=cv.toDataURL('image/png');else if(img)a.href=img.src;else{$('msg').textContent='QR abhi ready nahi — ek second ruk ke try karo.';return;}
+a.click();};
+if(!viewOnly)renderEditor();update(false);
+</script></body></html>
